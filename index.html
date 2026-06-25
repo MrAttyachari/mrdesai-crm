@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Properties by MrDesai | CRM</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-gray-50 text-gray-800 font-sans min-h-screen pb-24">
+    <div id="login-screen" class="fixed inset-0 bg-slate-900 z-50 flex flex-col items-center justify-center p-6 text-center">
+        <div class="bg-white p-8 rounded-2xl shadow-xl max-w-sm w-full">
+            <div class="w-20 h-20 bg-indigo-600 rounded-full flex items-center justify-center mx-auto mb-4 shadow-md">
+                <i class="fa-solid fa-city text-white text-3xl"></i>
+            </div>
+            <h1 class="text-2xl font-bold text-gray-900 mb-1">Properties by MrDesai</h1>
+            <p class="text-sm text-gray-500 mb-6">Lead Management CRM</p>
+            <button id="btn-login" class="w-full flex items-center justify-center gap-3 bg-white border border-gray-300 text-gray-700 font-semibold py-3 px-4 rounded-xl shadow-sm hover:bg-gray-50 transition active:scale-95">
+                <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" class="w-5 h-5" alt="Google">
+                Sign in with Google
+            </button>
+        </div>
+    </div>
+    <header class="bg-slate-900 text-white sticky top-0 z-40 shadow-md">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <span class="bg-indigo-600 p-2 rounded-lg text-xs font-bold tracking-wider">PMD</span>
+                <h1 class="text-lg font-bold tracking-tight">Properties by MrDesai</h1>
+            </div>
+            <div class="flex items-center gap-4">
+                <div id="sync-indicator" class="flex items-center gap-1.5 text-xs font-medium text-emerald-400 bg-emerald-950 px-2 py-1 rounded-full">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Live
+                </div>
+                <button id="btn-logout" class="text-gray-400 hover:text-white transition text-sm">
+                    <i class="fa-solid fa-right-from-bracket text-lg"></i>
+                </button>
+            </div>
+        </div>
+        <div class="bg-slate-800 border-t border-slate-700">
+            <div class="max-w-6xl mx-auto flex">
+                <button id="tab-rentals" class="w-1/2 text-center py-3 font-semibold border-b-2 border-indigo-500 text-indigo-400 transition" onclick="switchTab('rentals')">
+                    <i class="fa-solid fa-key mr-2"></i>Rentals
+                </button>
+                <button id="tab-sales" class="w-1/2 text-center py-3 font-semibold border-b-2 border-transparent text-gray-400 transition" onclick="switchTab('sales')">
+                    <i class="fa-solid fa-handshake mr-2"></i>Sales
+                </button>
+            </div>
+        </div>
+    </header>
+    <main class="max-w-6xl mx-auto p-4">
+        <section id="anniversary-alerts" class="mb-6 hidden">
+            <h2 class="text-sm font-bold text-amber-800 uppercase tracking-wide mb-2 flex items-center gap-1.5">
+                <i class="fa-solid fa-bell text-amber-600 animate-bounce"></i> Upcoming Lead Anniversaries (Within 7 Days)
+            </h2>
+            <div id="alerts-container" class="grid gap-3 sm:grid-cols-2"></div>
+        </section>
+        <section class="bg-white p-4 rounded-xl shadow-sm border border-gray-200 mb-6 flex flex-col gap-3 md:flex-row md:items-center">
+            <div class="flex-1 relative">
+                <i class="fa-solid fa-magnifying-glass absolute left-3 top-3.5 text-gray-400"></i>
+                <input type="text" id="search-input" placeholder="Search Client Name, Phone, Area..." class="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+            </div>
+            <div class="flex gap-2">
+                <select id="filter-source" class="bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <option value="">All Sources</option>
+                    <option value="Instagram">Instagram</option>
+                    <option value="Facebook">Facebook</option>
+                    <option value="Reddit">Reddit</option>
+                    <option value="Referral">Referral</option>
+                    <option value="JustDial">JustDial</option>
+                    <option value="99acres">99acres</option>
+                    <option value="MagicBricks">MagicBricks</option>
+                    <option value="Housing.com">Housing.com</option>
+                    <option value="Direct">Direct</option>
+                    <option value="Other">Other</option>
+                </select>
+                <button onclick="exportToCSV()" class="bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2.5 rounded-xl text-sm font-medium transition flex items-center gap-2">
+                    <i class="fa-solid fa-file-csv text-lg text-emerald-600"></i> Export
+                </button>
+            </div>
+        </section>
+        <section id="leads-grid" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div class="col-span-full text-center py-12 text-gray-400">
+                <i class="fa-solid fa-circle-notch animate-spin text-3xl mb-2"></i>
+                <p class="text-sm">Fetching real-time leads...</p>
+            </div>
+        </section>
+    </main>
+    <button onclick="openLeadModal()" class="fixed bottom-6 right-6 bg-indigo-600 hover:bg-indigo-700 text-white w-14 h-14 rounded-full shadow-lg flex items-center justify-center transition active:scale-95 z-40">
+        <i class="fa-solid fa-plus text-xl"></i>
+    </button>
+    <div id="lead-modal" class="fixed inset-0 bg-black/60 z-50 hidden backdrop-blur-sm flex justify-end">
+        <div class="bg-white w-full max-w-lg h-full overflow-y-auto flex flex-col shadow-2xl">
+            <header class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between sticky top-0 z-10">
+                <h3 id="modal-title" class="font-bold text-lg">Add New Lead</h3>
+                <button onclick="closeLeadModal()" class="text-gray-400 hover:text-white text-xl"><i class="fa-solid fa-xmark"></i></button>
+            </header>
+            <form id="lead-form" class="p-6 flex-1 space-y-4" onsubmit="saveLead(event)">
+                <input type="hidden" id="form-lead-id">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Client Name *</label>
+                        <input type="text" id="f-name" required class="w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Mobile Number *</label>
+                        <input type="tel" id="f-mobile" required placeholder="e.g. 9876543210" class="w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Lead Source</label>
+                        <select id="f-source" class="w-full border border-gray-300 rounded-lg p-2.5 text-sm bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                            <option value="Instagram">Instagram</option>
+                            <option value="Facebook">Facebook</option>
+                            <option value="Reddit">Reddit</option>
+                            <option value="Referral">Referral</option>
+                            <option value="JustDial">JustDial</option>
+                            <option value="99acres">99acres</option>
+                            <option value="MagicBricks">MagicBricks</option>
+                            <option value="Housing.com">Housing.com</option>
+                            <option value="Direct">Direct</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Date Received</label>
+                        <input type="date" id="f-date" required class="w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                    </div>
+                </div>
+                <div id="rental-fields" class="space-y-4">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Budget / Month (₹)</label>
+                            <input type="number" id="f-rent-budget" class="w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">BHK Configuration</label>
+                            <input type="text" id="f-rent-bhk" placeholder="e.g. 2 BHK, 3.5 BHK" class="w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Furnishing Preference</label>
+                            <select id="f-rent-furnishing" class="w-full border border-gray-300 rounded-lg p-2.5 text-sm bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                                <option value="Fully Furnished">Fully Furnished</option>
+                                <option value="Semi Furnished">Semi Furnished</option>
+                                <option value="Unfurnished">Unfurnished</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Occupancy Type</label>
+                            <select id="f-rent-occupancy" class="w-full border border-gray-300 rounded-lg p-2.5 text-sm bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                                <option value="Family">Family</option>
+                                <option value="Bachelors">Bachelors</option>
+                                <option value="Single Occupancy">Single Occupancy</option>
+                                <option value="Commercial Rental">Commercial Rental</option>
+                                <option value="Co-living/PG">Co-living/PG</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="border-t pt-3 grid grid-cols-2 gap-3">
+                        <div class="col-span-2">
+                            <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Preferred Locality</label>
+                            <input type="text" id="f-rent-area" placeholder="e.g. Chembur East" class="w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-indigo-600 uppercase tracking-wider mb-1">Owner/Broker Name</label>
+                            <input type="text" id="f-rent-inv-name" class="w-full border border-indigo-200 bg-indigo-50/30 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-indigo-600 uppercase tracking-wider mb-1">Owner/Broker Phone</label>
+                            <input type="tel" id="f-rent-inv-phone" class="w-full border border-indigo-200 bg-indigo-50/30 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                        </div>
+                        <div class="col-span-2 grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Property Ref / Build</label>
+                                <input type="text" id="f-rent-inv-ref" placeholder="e.g. Hubtown Seasons" class="w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Asking Rent (₹)</label>
+                                <input type="number" id="f-rent-inv-ask" class="w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div id="sale-fields" class="space-y-4 hidden">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Total Purchase Budget (₹)</label>
+                            <input type="number" id="f-sale-budget" class="w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">BHK Configuration</label>
+                            <input type="text" id="f-sale-bhk" class="w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Property Type</label>
+                            <select id="f-sale-type" class="w-full border border-gray-300 rounded-lg p-2.5 text-sm bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                                <option value="Apartment">Apartment</option>
+                                <option value="Villa/Bungalow">Villa/Bungalow</option>
+                                <option value="Plot/Land">Plot/Land</option>
+                                <option value="Commercial">Commercial</option>
+                                <option value="Office">Office</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Buyer Profile</label>
+                            <select id="f-sale-buyer" class="w-full border border-gray-300 rounded-lg p-2.5 text-sm bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                                <option value="Self-use">Self-use</option>
+                                <option value="Investment">Investment</option>
+                                <option value="NRI">NRI</option>
+                                <option value="End User">End User</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Loan Status</label>
+                            <select id="f-sale-loan" class="w-full border border-gray-300 rounded-lg p-2.5 text-sm bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                                <option value="Cash Buyer">Cash Buyer</option>
+                                <option value="Pre-approved">Pre-approved</option>
+                                <option value="Needs Loan">Needs Loan</option>
+                                <option value="Undecided">Undecided</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Possession Timeline</label>
+                            <select id="f-sale-timeline" class="w-full border border-gray-300 rounded-lg p-2.5 text-sm bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                                <option value="Immediate">Immediate</option>
+                                <option value="6 Months">6 Months</option>
+                                <option value="1 Year+">1 Year+</option>
+                                <option value="Under Construction OK">Under Construction OK</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Carpet Area (Sq.Ft.)</label>
+                            <input type="number" id="f-sale-carpet" class="w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Preferred Locality</label>
+                            <input type="text" id="f-sale-area" class="w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                        </div>
+                    </div>
+                    <div class="border-t pt-3 grid grid-cols-2 gap-3">
+                        <div class="col-span-2">
+                            <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Notes / RERA Status</label>
+                            <input type="text" id="f-sale-rera" placeholder="e.g. RERA Registered / Pending" class="w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-indigo-600 uppercase tracking-wider mb-1">Developer/Broker Name</label>
+                            <input type="text" id="f-sale-inv-name" class="w-full border border-indigo-200 bg-indigo-50/30 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-indigo-600 uppercase tracking-wider mb-1">Developer/Broker Phone</label>
+                            <input type="tel" id="f-sale-inv-phone" class="w-full border border-indigo-200 bg-indigo-50/30 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                        </div>
+                        <div class="col-span-2 grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Project Name</label>
+                                <input type="text" id="f-sale-inv-project" placeholder="e.g. Chandak Highscape" class="w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Asking Price (₹)</label>
+                                <input type="number" id="f-sale-inv-ask" class="w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">General Notes</label>
+                    <textarea id="f-notes" rows="2" class="w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"></textarea>
+                </div>
+                <footer class="pt-4 border-t sticky bottom-0 bg-white">
+                    <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold p-3 rounded-xl transition shadow shadow-indigo-200">
+                        Save Lead Profile
+                    </button>
+                </footer>
+            </form>
+        </div>
+    </div>
+    <div id="materials-modal" class="fixed inset-0 bg-black/60 z-50 hidden backdrop-blur-sm flex justify-end">
+        <div class="bg-white w-full max-w-lg h-full overflow-y-auto flex flex-col shadow-2xl">
+            <header class="bg-indigo-900 text-white px-6 py-4 flex items-center justify-between sticky top-0 z-10">
+                <div>
+                    <h3 class="font-bold text-lg">Shared Materials Tracker</h3>
+                    <p id="materials-client-subtitle" class="text-xs text-indigo-200">Client: </p>
+                </div>
+                <button onclick="closeMaterialsModal()" class="text-gray-300 hover:text-white text-xl"><i class="fa-solid fa-xmark"></i></button>
+            </header>
+            <div class="p-6 flex-1 space-y-6">
+                <form id="material-form" onsubmit="saveMaterial(event)" class="bg-gray-50 p-4 rounded-xl border border-gray-200 space-y-3">
+                    <input type="hidden" id="m-lead-id">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-gray-600"><i class="fa-solid fa-paper-plane mr-1 text-indigo-500"></i> Log Shared Document/Media</h4>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[10px] font-bold text-gray-500 uppercase">Item Type</label>
+                            <select id="m-type" class="w-full border border-gray-300 rounded-lg p-2 text-xs bg-white">
+                                <option value="Photos">Photos (Images/Floor plans)</option>
+                                <option value="Videos">Videos (Walkthroughs/Project)</option>
+                                <option value="Documents">Documents (Brochures/RERA)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-gray-500 uppercase">Date Shared</label>
+                            <input type="date" id="m-date" required class="w-full border border-gray-300 rounded-lg p-2 text-xs">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[10px] font-bold text-gray-500 uppercase">Source Name (Broker/Dev)</label>
+                            <input type="text" id="m-source-name" placeholder="e.g. Chandak Group" class="w-full border border-gray-300 rounded-lg p-2 text-xs">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-gray-500 uppercase">Source Phone</label>
+                            <input type="tel" id="m-source-phone" placeholder="e.g. 9811..." class="w-full border border-gray-300 rounded-lg p-2 text-xs">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-gray-500 uppercase">Description / Notes</label>
+                        <input type="text" id="m-notes" placeholder="e.g. sent 3BHK layout view via WhatsApp" required class="w-full border border-gray-300 rounded-lg p-2 text-xs">
+                    </div>
+                    <button type="submit" class="w-full bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold py-2 rounded-lg transition">
+                        Log Transmission
+                    </button>
+                </form>
+                <div class="space-y-3">
+                    <h4 class="font-bold text-sm text-gray-900 border-b pb-1">Communication History Log</h4>
+                    <div id="materials-timeline" class="space-y-3"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { getDatabase, ref, set, push, onValue, remove } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDBbyMQ0YNz-Gqggc--wKFH1Bu5irf-PBA",
+            authDomain: "mrdesai-crm.firebaseapp.com",
+            databaseURL: "https://mrdesai-crm-default-rtdb.firebaseio.com",
+            projectId: "mrdesai-crm",
+            storageBucket: "mrdesai-crm.firebasestorage.app",
+            messagingSenderId: "40726138997",
+            appId: "1:40726138997:web:a3668cf16795176787e83c"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getDatabase(app);
+        const provider = new GoogleAuthProvider();
+        let currentTab = 'rentals';
+        let localLeadsData = {};
+        let authenticatedUser = null;
+        const loginScreen = document.getElementById('login-screen');
+        const btnLogin = document.getElementById('btn-login');
+        const btnLogout = document.getElementById('btn-logout');
+        const leadsGrid = document.getElementById('leads-grid');
+        const searchInput = document.getElementById('search-input');
+        const filterSource = document.getElementById('filter-source');
+        const anniversaryAlerts = document.getElementById('anniversary-alerts');
+        const alertsContainer = document.getElementById('alerts-container');
+        const syncIndicator = document.getElementById('sync-indicator');
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                authenticatedUser = user;
+                loginScreen.classList.add('hidden');
+                initRealtimeSync();
+            } else {
+                authenticatedUser = null;
+                loginScreen.classList.remove('hidden');
+            }
+        });
+        btnLogin.addEventListener('click', () => {
+            signInWithPopup(auth, provider).catch(err => alert("Auth Failed: " + err.message));
+        });
+        btnLogout.addEventListener('click', () => {
+            if(confirm("Sign out of CRM?")) signOut(auth);
+        });
+        function initRealtimeSync() {
+            const leadsRef = ref(db, 'leads');
+            onValue(leadsRef, (snapshot) => {
+                localLeadsData = snapshot.val() || {};
+                renderApplicationUI();
+                syncIndicator.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Connected`;
+                syncIndicator.className = "flex items-center gap-1.5 text-xs font-medium text-emerald-400 bg-emerald-950 px-2 py-1 rounded-full";
+            }, (error) => {
+                syncIndicator.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-500"></span> Offline`;
+                syncIndicator.className = "flex items-center gap-1.5 text-xs font-medium text-rose-400 bg-rose-950 px-2 py-1 rounded-full";
+            });
+        }
+        window.switchTab = function(tabName) {
+            currentTab = tabName;
+            const renTab = document.getElementById('tab-rentals');
+            const salTab = document.getElementById('tab-sales');
+            if (tabName === 'rentals') {
+                renTab.className = "w-1/2 text-center py-3 font-semibold border-b-2 border-indigo-500 text-indigo-400 transition";
+                salTab.className = "w-1/2 text-center py-3 font-semibold border-b-2 border-transparent text-gray-400 transition";
+            } else {
+                salTab.className = "w-1/2 text-center py-3 font-semibold border-b-2 border-indigo-500 text-indigo-400 transition";
+                renTab.className = "w-1/2 text-center py-3 font-semibold border-b-2 border-transparent text-gray-400 transition";
+            }
+            renderApplicationUI();
+        };
+        function checkAnniversaryWithin7Days(dateString) {
+            if(!dateString) return false;
+            const leadDate = new Date(dateString);
+            const today = new Date();
+            const leadAnniversaryThisYear = new Date(today.getFullYear(), leadDate.getMonth(), leadDate.getDate());
+            const diffTime = leadAnniversaryThisYear - today;
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+            return (diffDays >= -1 && diffDays <= 7);
+        }
+        function renderApplicationUI() {
+            leadsGrid.innerHTML = '';
+            alertsContainer.innerHTML = '';
+            let validAlertsCount = 0;
+            const searchQuery = searchInput.value.toLowerCase();
+            const sourceQuery = filterSource.value;
+            Object.keys(localLeadsData).forEach(key => {
+                const lead = localLeadsData[key];
+                if (lead.category !== currentTab) return;
+                const isAnniversaryActive = checkAnniversaryWithin7Days(lead.dateReceived);
+                if(isAnniversaryActive) {
+                    validAlertsCount++;
+                    const alertCard = document.createElement('div');
+                    alertCard.className = "bg-amber-50 border-l-4 border-amber-500 p-3 rounded-r-xl flex justify-between items-center shadow-xs";
+                    alertCard.innerHTML = `
+                        <div>
+                            <h4 class="font-bold text-amber-900 text-sm">${lead.name}</h4>
+                            <p class="text-xs text-amber-700 font-medium">Anniversary: ${lead.dateReceived} (${lead.bhk || ''})</p>
+                        </div>
+                        <a href="https://wa.me/91${lead.mobile}" target="_blank" class="bg-amber-600 hover:bg-amber-700 text-white text-xs px-3 py-1.5 rounded-lg font-bold flex items-center gap-1">
+                             <i class="fa-brands fa-whatsapp"></i> Ping
+                        </a>
+                    `;
+                    alertsContainer.appendChild(alertCard);
+                }
+                const matchesSearch = lead.name.toLowerCase().includes(searchQuery) ||
+                                      lead.mobile.includes(searchQuery) ||
+                                      (lead.area && lead.area.toLowerCase().includes(searchQuery));
+                const matchesSource = sourceQuery === "" || lead.source === sourceQuery;
+                if (!matchesSearch || !matchesSource) return;
+                const card = document.createElement('div');
+                card.className = `bg-white rounded-xl shadow-xs border p-4 flex flex-col justify-between hover:shadow-md transition relative ${isAnniversaryActive ? 'ring-2 ring-amber-400' : 'border-gray-200'}`;
+                let uniqueTabMetrics = '';
+                if(currentTab === 'rentals') {
+                    uniqueTabMetrics = `
+                        <div class="grid grid-cols-2 gap-y-1 text-xs my-2 bg-slate-50 p-2 rounded-lg">
+                            <div><span class="text-gray-400">Budget:</span> <span class="font-semibold text-slate-700">₹${lead.budget}/mo</span></div>
+                            <div><span class="text-gray-400">Config:</span> <span class="font-medium">${lead.bhk || 'N/A'}</span></div>
+                            <div><span class="text-gray-400">Furnish:</span> <span class="font-medium">${lead.furnishing || 'N/A'}</span></div>
+                            <div><span class="text-gray-400">Profile:</span> <span class="font-medium">${lead.occupancy || 'N/A'}</span></div>
+                        </div>
+                        <div class="text-xs text-gray-600 mb-2">
+                           <i class="fa-solid fa-building text-slate-400 mr-1"></i><strong>Inventory:</strong> ${lead.invRef || '—'}<br/>
+                           ${lead.invName ? `🧑‍💼 ${lead.invName} · <a class="text-indigo-600 underline font-medium" href="https://wa.me/91${lead.invPhone}" target="_blank"><i class="fa-brands fa-whatsapp"></i> Chat</a>` : ''}
+                        </div>
+                    `;
+                } else {
+                    uniqueTabMetrics = `
+                        <div class="grid grid-cols-2 gap-y-1 text-xs my-2 bg-slate-50 p-2 rounded-lg">
+                            <div><span class="text-gray-400">Budget:</span> <span class="font-semibold text-emerald-700">₹${lead.budget}</span></div>
+                            <div><span class="text-gray-400">Config:</span> <span class="font-medium">${lead.bhk || 'N/A'}</span></div>
+                            <div><span class="text-gray-400">Type:</span> <span class="font-medium">${lead.propertyType || 'N/A'}</span></div>
+                            <div><span class="text-gray-400">Timeline:</span> <span class="font-medium text-amber-700">${lead.timeline || 'N/A'}</span></div>
+                            <div><span class="text-gray-400">Loan:</span> <span class="font-medium">${lead.loanStatus || 'N/A'}</span></div>
+                            <div><span class="text-gray-400">Area:</span> <span class="font-medium">${lead.carpetArea ? lead.carpetArea+' SqFt' : 'N/A'}</span></div>
+                        </div>
+                        <div class="text-xs text-gray-600 mb-2">
+                           <i class="fa-solid fa-city text-slate-400 mr-1"></i><strong>Project:</strong> ${lead.invProject || '—'} (RERA: ${lead.reraStatus || 'N/A'})<br/>
+                           ${lead.invName ? `🏗️ ${lead.invName} · <a class="text-indigo-600 underline font-medium" href="https://wa.me/91${lead.invPhone}" target="_blank"><i class="fa-brands fa-whatsapp"></i> Chat</a>` : ''}
+                        </div>
+                    `;
+                }
+                const sharedMaterialCount = lead.materials ? Object.keys(lead.materials).length : 0;
+                card.innerHTML = `
+                    ${isAnniversaryActive ? '<span class="absolute top-2 right-2 bg-amber-500 text-white text-[10px] uppercase font-bold px-1.5 py-0.5 rounded shadow-sm">Anniversary</span>' : ''}
+                    <div>
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <span class="bg-indigo-50 text-indigo-700 font-bold px-2 py-0.5 rounded text-[10px] border border-indigo-100">${lead.source}</span>
+                                <h3 class="font-bold text-gray-900 mt-1 text-base">${lead.name}</h3>
+                                <p class="text-xs text-gray-400"><i class="fa-solid fa-calendar text-[10px] mr-1"></i>Received: ${lead.dateReceived}</p>
+                            </div>
+                            <div class="flex gap-1.5">
+                                <a href="tel:${lead.mobile}" class="w-8 h-8 bg-slate-100 rounded-full flex items-center justify-center text-slate-600 hover:bg-slate-200"><i class="fa-solid fa-phone text-xs"></i></a>
+                                <a href="https://wa.me/91${lead.mobile}" target="_blank" class="w-8 h-8 bg-emerald-50 rounded-full flex items-center justify-center text-emerald-600 hover:bg-emerald-100"><i class="fa-brands fa-whatsapp text-sm"></i></a>
+                            </div>
+                        </div>
+                        <div class="text-xs text-gray-600 mt-2">
+                            <i class="fa-solid fa-location-dot text-rose-500 mr-1"></i><strong>Locality:</strong> ${lead.area || 'Mumbai'}
+                        </div>
+                        ${uniqueTabMetrics}
+                        ${lead.notes ? `<p class="text-xs bg-amber-50/50 border border-amber-100 rounded-lg p-2 text-gray-600 italic mb-3">"${lead.notes}"</p>` : ''}
+                    </div>
+                    <div class="border-t pt-3 mt-auto flex items-center justify-between gap-2">
+                        <button onclick="openMaterialsModal('${key}')" class="flex-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold py-2 px-3 rounded-lg flex items-center justify-center gap-1.5 transition">
+                            <i class="fa-solid fa-folder-open text-sm"></i> Media Logs
+                            <span class="bg-indigo-600 text-white rounded-full px-1.5 text-[9px]">${sharedMaterialCount}</span>
+                        </button>
+                        <button onclick="editLead('${key}')" class="bg-gray-100 hover:bg-gray-200 p-2 rounded-lg text-xs text-gray-600"><i class="fa-solid fa-pen"></i></button>
+                        <button onclick="deleteLead('${key}')" class="bg-rose-50 hover:bg-rose-100 p-2 rounded-lg text-xs text-rose-600"><i class="fa-solid fa-trash-can"></i></button>
+                    </div>
+                `;
+                leadsGrid.appendChild(card);
+            });
+            if (validAlertsCount > 0) {
+                anniversaryAlerts.classList.remove('hidden');
+            } else {
+                anniversaryAlerts.classList.add('hidden');
+            }
+            if(leadsGrid.children.length === 0) {
+                leadsGrid.innerHTML = `<div class="col-span-full text-center py-12 text-gray-400 bg-white rounded-xl border border-dashed"><i class="fa-solid fa-folder-open text-2xl mb-1"></i><p class="text-sm">No leads found.</p></div>`;
+            }
+        }
+        searchInput.addEventListener('input', renderApplicationUI);
+        filterSource.addEventListener('change', renderApplicationUI);
+        window.openLeadModal = function() {
+            document.getElementById('lead-form').reset();
+            document.getElementById('form-lead-id').value = '';
+            document.getElementById('modal-title').innerText = currentTab === 'rentals' ? 'Add Rental Lead' : 'Add Sale Lead';
+            document.getElementById('f-date').value = new Date().toISOString().split('T')[0];
+            if(currentTab === 'rentals') {
+                document.getElementById('rental-fields').classList.remove('hidden');
+                document.getElementById('sale-fields').classList.add('hidden');
+            } else {
+                document.getElementById('rental-fields').classList.add('hidden');
+                document.getElementById('sale-fields').classList.remove('hidden');
+            }
+            document.getElementById('lead-modal').classList.remove('hidden');
+        };
+        window.closeLeadModal = function() {
+            document.getElementById('lead-modal').classList.add('hidden');
+        };
+        window.editLead = function(id) {
+            const lead = localLeadsData[id];
+            openLeadModal();
+            document.getElementById('form-lead-id').value = id;
+            document.getElementById('modal-title').innerText = `Edit: ${lead.name}`;
+            document.getElementById('f-name').value = lead.name;
+            document.getElementById('f-mobile').value = lead.mobile;
+            document.getElementById('f-source').value = lead.source || 'Direct';
+            document.getElementById('f-date').value = lead.dateReceived;
+            document.getElementById('f-notes').value = lead.notes || '';
+            if (lead.category === 'rentals') {
+                document.getElementById('f-rent-budget').value = lead.budget;
+                document.getElementById('f-rent-bhk').value = lead.bhk || '';
+                document.getElementById('f-rent-furnishing').value = lead.furnishing || 'Semi Furnished';
+                document.getElementById('f-rent-occupancy').value = lead.occupancy || 'Family';
+                document.getElementById('f-rent-area').value = lead.area || '';
+                document.getElementById('f-rent-inv-name').value = lead.invName || '';
+                document.getElementById('f-rent-inv-phone').value = lead.invPhone || '';
+                document.getElementById('f-rent-inv-ref').value = lead.invRef || '';
+                document.getElementById('f-rent-inv-ask').value = lead.invAsk || '';
+            } else {
+                document.getElementById('f-sale-budget').value = lead.budget;
+                document.getElementById('f-sale-bhk').value = lead.bhk || '';
+                document.getElementById('f-sale-type').value = lead.propertyType || 'Apartment';
+                document.getElementById('f-sale-buyer').value = lead.buyerType || 'End User';
+                document.getElementById('f-sale-loan').value = lead.loanStatus || 'Needs Loan';
+                document.getElementById('f-sale-timeline').value = lead.timeline || 'Immediate';
+                document.getElementById('f-sale-carpet').value = lead.carpetArea || '';
+                document.getElementById('f-sale-area').value = lead.area || '';
+                document.getElementById('f-sale-rera').value = lead.reraStatus || '';
+                document.getElementById('f-sale-inv-name').value = lead.invName || '';
+                document.getElementById('f-sale-inv-phone').value = lead.invPhone || '';
+                document.getElementById('f-sale-inv-project').value = lead.invProject || '';
+                document.getElementById('f-sale-inv-ask').value = lead.invAsk || '';
+            }
+        };
+        window.saveLead = function(e) {
+            e.preventDefault();
+            const id = document.getElementById('form-lead-id').value;
+            let leadData = {
+                category: currentTab,
+                name: document.getElementById('f-name').value,
+                mobile: document.getElementById('f-mobile').value.trim(),
+                source: document.getElementById('f-source').value,
+                dateReceived: document.getElementById('f-date').value,
+                notes: document.getElementById('f-notes').value,
+                lastUpdatedBy: authenticatedUser.email
+            };
+            if (currentTab === 'rentals') {
+                leadData.budget = document.getElementById('f-rent-budget').value;
+                leadData.bhk = document.getElementById('f-rent-bhk').value;
+                leadData.furnishing = document.getElementById('f-rent-furnishing').value;
+                leadData.occupancy = document.getElementById('f-rent-occupancy').value;
+                leadData.area = document.getElementById('f-rent-area').value;
+                leadData.invName = document.getElementById('f-rent-inv-name').value;
+                leadData.invPhone = document.getElementById('f-rent-inv-phone').value;
+                leadData.invRef = document.getElementById('f-rent-inv-ref').value;
+                leadData.invAsk = document.getElementById('f-rent-inv-ask').value;
+            } else {
+                leadData.budget = document.getElementById('f-sale-budget').value;
+                leadData.bhk = document.getElementById('f-sale-bhk').value;
+                leadData.propertyType = document.getElementById('f-sale-type').value;
+                leadData.buyerType = document.getElementById('f-sale-buyer').value;
+                leadData.loanStatus = document.getElementById('f-sale-loan').value;
+                leadData.timeline = document.getElementById('f-sale-timeline').value;
+                leadData.carpetArea = document.getElementById('f-sale-carpet').value;
+                leadData.area = document.getElementById('f-sale-area').value;
+                leadData.reraStatus = document.getElementById('f-sale-rera').value;
+                leadData.invName = document.getElementById('f-sale-inv-name').value;
+                leadData.invPhone = document.getElementById('f-sale-inv-phone').value;
+                leadData.invProject = document.getElementById('f-sale-inv-project').value;
+                leadData.invAsk = document.getElementById('f-sale-inv-ask').value;
+            }
+            if(id && localLeadsData[id] && localLeadsData[id].materials) {
+                leadData.materials = localLeadsData[id].materials;
+            }
+            const targetRef = id ? ref(db, `leads/${id}`) : push(ref(db, 'leads'));
+            set(targetRef, leadData)
+                .then(() => closeLeadModal())
+                .catch(err => alert("Save failed: " + err.message));
+        };
+        window.deleteLead = function(id) {
+            if (confirm("Permanently delete this lead?")) {
+                remove(ref(db, `leads/${id}`));
+            }
+        };
+        window.openMaterialsModal = function(leadId) {
+            const lead = localLeadsData[leadId];
+            document.getElementById('m-lead-id').value = leadId;
+            document.getElementById('materials-client-subtitle').innerText = `Client: ${lead.name} (${lead.mobile})`;
+            document.getElementById('material-form').reset();
+            document.getElementById('m-date').value = new Date().toISOString().split('T')[0];
+            renderMaterialsTimeline(leadId);
+            document.getElementById('materials-modal').classList.remove('hidden');
+        };
+        window.closeMaterialsModal = function() {
+            document.getElementById('materials-modal').classList.add('hidden');
+        };
+        function renderMaterialsTimeline(leadId) {
+            const timeline = document.getElementById('materials-timeline');
+            timeline.innerHTML = '';
+            const lead = localLeadsData[leadId];
+            if(!lead.materials || Object.keys(lead.materials).length === 0) {
+                timeline.innerHTML = `<p class="text-xs text-gray-400 text-center py-6 border border-dashed rounded-lg">No shared items logged yet.</p>`;
+                return;
+            }
+            Object.keys(lead.materials).forEach(mKey => {
+                const mat = lead.materials[mKey];
+                let iconClass = "fa-file-image text-emerald-600";
+                if(mat.type === 'Videos') iconClass = "fa-file-video text-rose-500";
+                if(mat.type === 'Documents') iconClass = "fa-file-pdf text-amber-600";
+                const logRow = document.createElement('div');
+                logRow.className = "bg-slate-50 p-3 rounded-lg border border-slate-200 text-xs flex items-start gap-2.5 relative";
+                logRow.innerHTML = `
+                    <div class="mt-0.5"><i class="fa-solid ${iconClass} text-lg"></i></div>
+                    <div class="flex-1">
+                        <div class="flex justify-between font-semibold text-slate-900">
+                            <span>${mat.type}</span>
+                            <span class="text-[10px] text-gray-400 font-normal">${mat.dateShared}</span>
+                        </div>
+                        <p class="text-slate-700 mt-0.5 font-medium">"${mat.notes}"</p>
+                        ${mat.sourceName ? `
+                            <div class="mt-1.5 text-[11px] text-gray-500 bg-white p-1.5 rounded border border-gray-100 flex justify-between items-center">
+                                <span>From: <strong>${mat.sourceName}</strong></span>
+                                ${mat.sourcePhone ? `<a href="https://wa.me/91${mat.sourcePhone}" target="_blank" class="text-indigo-600 font-bold"><i class="fa-brands fa-whatsapp"></i> Chat</a>` : ''}
+                            </div>
+                        ` : ''}
+                    </div>
+                    <button onclick="deleteMaterial('${leadId}', '${mKey}')" class="text-gray-300 hover:text-rose-500 text-[10px] absolute right-2 top-2"><i class="fa-solid fa-trash"></i></button>
+                `;
+                timeline.appendChild(logRow);
+            });
+        }
+        window.saveMaterial = function(e) {
+            e.preventDefault();
+            const leadId = document.getElementById('m-lead-id').value;
+            const matData = {
+                type: document.getElementById('m-type').value,
+                dateShared: document.getElementById('m-date').value,
+                sourceName: document.getElementById('m-source-name').value.trim(),
+                sourcePhone: document.getElementById('m-source-phone').value.trim(),
+                notes: document.getElementById('m-notes').value
+            };
+            const matRef = push(ref(db, `leads/${leadId}/materials`));
+            set(matRef, matData).then(() => {
+                document.getElementById('material-form').reset();
+                document.getElementById('m-date').value = new Date().toISOString().split('T')[0];
+                renderMaterialsTimeline(leadId);
+                renderApplicationUI();
+            });
+        };
+        window.deleteMaterial = function(leadId, mKey) {
+            if(confirm("Delete this log entry?")) {
+                remove(ref(db, `leads/${leadId}/materials/${mKey}`)).then(() => {
+                    renderMaterialsTimeline(leadId);
+                    renderApplicationUI();
+                });
+            }
+        };
+        window.exportToCSV = function() {
+            if(Object.keys(localLeadsData).length === 0) return alert("No leads to export.");
+            let headers = ["Category","Client Name","Mobile","Source","Date Received","Area","Budget","BHK","Notes"];
+            let csvRows = [headers.join(",")];
+            Object.keys(localLeadsData).forEach(key => {
+                const item = localLeadsData[key];
+                let row = [
+                    item.category,
+                    `"${item.name}"`,
+                    `"${item.mobile}"`,
+                    item.source,
+                    item.dateReceived,
+                    `"${(item.area||'').replace(/,/g,' ')}"`,
+                    item.budget,
+                    `"${item.bhk||''}"`,
+                    `"${(item.notes||'').replace(/,/g,' ')}"`
+                ];
+                csvRows.push(row.join(","));
+            });
+            const blob = new Blob([csvRows.join("\n")], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.setAttribute("href", url);
+            a.setAttribute("download", `PMD_Leads_${new Date().toISOString().split('T')[0]}.csv`);
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        };
+    </script>
+</body>
+</html>
